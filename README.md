@@ -1,1 +1,1 @@
-Email Chatbot
+# Email Automation Tool
