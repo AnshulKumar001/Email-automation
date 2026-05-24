@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MailBlast — Real Email Sender</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0d0d14;--ink2:#161622;--ink3:#1f1f2e;
+  --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);
+  --lime:#c6f135;--lime2:#a8d422;--sky:#38d9f5;--rose:#f27b6e;
+  --text:#eeeef5;--muted:#6a6a82;--card:rgba(255,255,255,0.03);
+  --ff:'Outfit',sans-serif;--fh:'Bebas Neue',sans-serif;
+}
+html{font-size:15px}
+body{background:var(--ink);color:var(--text);font-family:var(--ff);min-height:100vh;overflow-x:hidden}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");background-size:200px;pointer-events:none;z-index:9999;opacity:.6}
+body::before{content:'';position:fixed;inset:0;background:linear-gradient(rgba(198,241,53,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(198,241,53,.025) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:0}
+.blob{position:fixed;border-radius:50%;filter:blur(110px);pointer-events:none;z-index:0}
+.blob-a{width:560px;height:560px;top:-200px;left:-180px;background:rgba(198,241,53,.07)}
+.blob-b{width:420px;height:420px;bottom:-140px;right:-120px;background:rgba(56,217,245,.06)}
+.page{position:relative;z-index:1}
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex}
+
+/* LOGIN */
+#screen-login{align-items:stretch;min-height:100vh}
+.login-left{flex:1;display:flex;flex-direction:column;justify-content:center;padding:4rem;background:linear-gradient(135deg,rgba(198,241,53,.06),rgba(56,217,245,.04));border-right:1px solid var(--border);position:relative;overflow:hidden}
+.login-left::before{content:'MB';font-family:var(--fh);font-size:420px;color:rgba(198,241,53,.04);position:absolute;bottom:-80px;left:-40px;line-height:1;user-select:none}
+.ll-tag{display:inline-flex;align-items:center;gap:8px;background:rgba(198,241,53,.1);border:1px solid rgba(198,241,53,.25);color:var(--lime);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:6px 14px;border-radius:99px;margin-bottom:2rem;width:fit-content}
+.ll-tag::before{content:'●';font-size:8px;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.ll-title{font-family:var(--fh);font-size:clamp(52px,7vw,90px);line-height:.95;letter-spacing:2px;margin-bottom:1.5rem}
+.ll-title .accent{color:var(--lime)}
+.ll-desc{font-size:15px;color:var(--muted);line-height:1.8;max-width:340px}
+.login-right{width:440px;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;padding:3rem 2.5rem;background:var(--ink2)}
+.lr-heading{font-family:var(--fh);font-size:34px;letter-spacing:1px;margin-bottom:6px}
+.lr-sub{font-size:13px;color:var(--muted);margin-bottom:2rem}
+.field{margin-bottom:1rem}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.field input,.field textarea{width:100%;background:var(--ink3);border:1px solid var(--border2);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--text);font-family:var(--ff);outline:none;transition:border-color .2s,box-shadow .2s}
+.field input:focus,.field textarea:focus{border-color:var(--lime);box-shadow:0 0 0 3px rgba(198,241,53,.1)}
+.field .hint{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}
+.field textarea{resize:vertical;min-height:150px;line-height:1.65}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:10px;font-size:14px;font-weight:600;font-family:var(--ff);cursor:pointer;border:none;transition:all .18s}
+.btn-lime{background:var(--lime);color:var(--ink);width:100%;font-size:15px;padding:14px}
+.btn-lime:hover{background:var(--lime2);transform:translateY(-1px);box-shadow:0 8px 24px rgba(198,241,53,.25)}
+.btn-lime:active{transform:translateY(0)}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text)}
+.btn-ghost:hover{border-color:var(--lime);color:var(--lime)}
+.btn-sky{background:var(--sky);color:var(--ink);font-family:var(--fh);font-size:17px;letter-spacing:1px;padding:14px 32px}
+.btn-sky:hover{opacity:.88;transform:translateY(-1px);box-shadow:0 8px 24px rgba(56,217,245,.2)}
+.btn-sky:disabled{opacity:.3;cursor:not-allowed;transform:none}
+.btn-sm{padding:7px 14px;font-size:12px;border-radius:8px}
+.btn-danger{background:rgba(242,123,110,.1);border:1px solid rgba(242,123,110,.3);color:var(--rose)}
+.btn-danger:hover{background:rgba(242,123,110,.2)}
+.err{font-size:12px;color:var(--rose);margin-top:12px;text-align:center;min-height:18px}
+
+/* DASHBOARD */
+#screen-dash{flex-direction:column}
+.topbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 2.5rem;height:58px;background:rgba(13,13,20,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.tb-logo{font-family:var(--fh);font-size:22px;letter-spacing:1px}
+.tb-logo span{color:var(--lime)}
+.tb-right{display:flex;align-items:center;gap:14px}
+.user-pill{display:flex;align-items:center;gap:9px;background:var(--ink3);border:1px solid var(--border2);border-radius:99px;padding:5px 14px 5px 5px;font-size:13px}
+.ava{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--lime),var(--sky));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--ink)}
+.logout-btn{background:none;border:none;cursor:pointer;font-size:12px;font-family:var(--ff);color:var(--muted);transition:color .15s}
+.logout-btn:hover{color:var(--rose)}
+.tabs-nav{display:flex;gap:2px;padding:1rem 2.5rem 0;border-bottom:1px solid var(--border);background:var(--ink)}
+.tab-btn{background:none;border:none;cursor:pointer;font-family:var(--ff);font-size:13px;font-weight:500;color:var(--muted);padding:9px 18px;border-radius:8px 8px 0 0;border-bottom:2px solid transparent;transition:all .15s}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--lime);border-bottom-color:var(--lime)}
+.tab-panel{display:none;padding:2.5rem;max-width:860px;margin:0 auto;width:100%}
+.tab-panel.active{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.sec-title{font-family:var(--fh);font-size:28px;letter-spacing:1px;margin-bottom:1.8rem;display:flex;align-items:center;gap:10px}
+.sec-title .bar{width:4px;height:28px;background:var(--lime);border-radius:2px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:1.5rem 1.75rem;margin-bottom:1.3rem}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem}
+.card-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:1.5rem}
+.stat-box{background:var(--ink2);border:1px solid var(--border);border-radius:16px;padding:1.2rem 1.4rem}
+.stat-box-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px}
+.stat-num{font-family:var(--fh);font-size:42px;line-height:1}
+.stat-num.lime{color:var(--lime)}.stat-num.sky{color:var(--sky)}.stat-num.rose{color:var(--rose)}
+.add-row{display:flex;gap:8px;margin-bottom:12px}
+.add-row input{flex:1;background:var(--ink3);border:1px solid var(--border2);border-radius:10px;padding:11px 14px;font-size:14px;color:var(--text);font-family:var(--ff);outline:none;transition:border-color .2s}
+.add-row input:focus{border-color:var(--lime)}
+.tag-cloud{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow-y:auto}
+.etag{display:inline-flex;align-items:center;gap:7px;background:var(--ink3);border:1px solid var(--border2);border-radius:99px;padding:5px 13px;font-size:12px;color:var(--text)}
+.etag button{background:none;border:none;cursor:pointer;color:var(--muted);font-size:15px;line-height:1;transition:color .15s}
+.etag button:hover{color:var(--rose)}
+.badge{background:rgba(198,241,53,.12);border:1px solid rgba(198,241,53,.25);color:var(--lime);font-size:12px;font-weight:600;padding:3px 13px;border-radius:99px}
+.pmeta{font-size:12px;color:var(--muted);margin-bottom:4px}
+.pmeta strong{color:var(--text);font-weight:500}
+.pbody{background:var(--ink2);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;font-size:13px;line-height:1.8;color:var(--text);white-space:pre-wrap;max-height:240px;overflow-y:auto;margin-top:10px}
+.send-hero{background:linear-gradient(135deg,rgba(198,241,53,.07),rgba(56,217,245,.05));border:1px solid rgba(198,241,53,.15);border-radius:18px;padding:2rem;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.sh-info h2{font-family:var(--fh);font-size:26px;letter-spacing:1px;margin-bottom:4px}
+.sh-info p{font-size:13px;color:var(--muted)}
+.prog-bar{height:5px;background:var(--ink3);border-radius:99px;overflow:hidden;margin:8px 0}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--lime),var(--sky));border-radius:99px;transition:width .4s ease;width:0%}
+.prog-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.log-wrap{display:flex;flex-direction:column;gap:5px;max-height:300px;overflow-y:auto}
+.log-item{display:flex;align-items:center;gap:10px;font-size:12px;padding:9px 13px;border-radius:9px;background:var(--ink2);border:1px solid var(--border)}
+.li-icon{font-size:15px;flex-shrink:0}.li-em{flex:1;color:var(--text)}.li-st{color:var(--muted);font-size:11px}
+.log-item.ok{border-color:rgba(198,241,53,.18)}.log-item.ok .li-icon{color:var(--lime)}
+.log-item.fail{border-color:rgba(242,123,110,.18)}.log-item.fail .li-icon{color:var(--rose)}
+.log-item.pend .li-icon{color:var(--sky);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.log-empty{text-align:center;padding:3rem 1rem;color:var(--muted);font-size:13px}
+.bulk-ta{width:100%;background:var(--ink3);border:1px solid var(--border2);border-radius:10px;padding:11px 14px;font-size:13px;color:var(--text);font-family:var(--ff);min-height:110px;resize:vertical;outline:none;transition:border-color .2s}
+.bulk-ta:focus{border-color:var(--lime)}
+.prof-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pg-item label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;display:block}
+.pg-item span{font-size:14px;color:var(--text)}
+.qa-row{display:flex;gap:10px;flex-wrap:wrap}
+.alert-box{border-radius:12px;padding:1rem 1.25rem;font-size:13px;margin-bottom:1rem;line-height:1.6}
+.alert-ok{background:rgba(198,241,53,.07);border:1px solid rgba(198,241,53,.2);color:var(--lime)}
+.alert-err{background:rgba(242,123,110,.07);border:1px solid rgba(242,123,110,.2);color:var(--rose)}
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--ink2);border:1px solid var(--border2);border-radius:13px;padding:13px 20px;font-size:13px;display:flex;align-items:center;gap:10px;z-index:99998;animation:toastIn .3s ease;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.toast.ok{border-color:rgba(198,241,53,.3)}.toast.err{border-color:rgba(242,123,110,.3)}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:var(--ink3)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+.div{height:1px;background:var(--border);margin:1.2rem 0}
+@media(max-width:820px){
+  #screen-login{flex-direction:column}
+  .login-left{padding:2.5rem 2rem;flex:none;min-height:220px}
+  .login-left::before{display:none}
+  .login-right{width:100%;padding:2rem}
+  .stats-grid,.f2,.prof-grid{grid-template-columns:1fr}
+  .send-hero{flex-direction:column;align-items:flex-start}
+  .tab-panel{padding:1.5rem}
+  .topbar{padding:0 1.2rem}
+  .tabs-nav{padding:.8rem 1.2rem 0;overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<div class="blob blob-a"></div>
+<div class="blob blob-b"></div>
+<div class="page">
+
+<!-- ════ LOGIN ════ -->
+<div id="screen-login" class="screen active">
+  <div class="login-left">
+    <div class="ll-tag">Real Email Sender</div>
+    <div class="ll-title">MAIL<br><span class="accent">BLAST</span></div>
+    <p class="ll-desc">Apna Gmail aur HR contacts add karo — ek click mein sabko real email bhejo resume ke saath.</p>
+  </div>
+  <div class="login-right">
+    <div class="lr-heading">SIGN IN</div>
+    <p class="lr-sub">Apni details bharo aur campaign shuru karo</p>
+    <div class="field">
+      <label>Full Name</label>
+      <input type="text" id="l-name" placeholder="Anshul Kumar"/>
+    </div>
+    <div class="field">
+      <label>Gmail Address</label>
+      <input type="email" id="l-email" placeholder="you@gmail.com"/>
+    </div>
+    <div class="field">
+      <label>Gmail App Password</label>
+      <input type="password" id="l-pass" placeholder="xxxx xxxx xxxx xxxx"/>
+      <div class="hint">Google Account → Security → 2-Step → App Passwords</div>
+    </div>
+    <div class="f2">
+      <div class="field">
+        <label>Phone</label>
+        <input type="tel" id="l-phone" placeholder="9368289674"/>
+      </div>
+      <div class="field">
+        <label>Delay (seconds)</label>
+        <input type="number" id="l-delay" value="5" min="1" max="60"/>
+      </div>
+    </div>
+    <div style="margin-top:1rem">
+      <button class="btn btn-lime" onclick="doLogin()">Continue →</button>
+    </div>
+    <div class="err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- ════ DASHBOARD ════ -->
+<div id="screen-dash" class="screen">
+  <div style="width:100%;display:flex;flex-direction:column">
+
+    <div class="topbar">
+      <div class="tb-logo">MAIL<span>BLAST</span></div>
+      <div class="tb-right">
+        <div class="user-pill">
+          <div class="ava" id="top-ava">A</div>
+          <span id="top-name">User</span>
+        </div>
+        <button class="logout-btn" onclick="doLogout()">Sign out ✕</button>
+      </div>
+    </div>
+
+    <div class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab('overview',this)">⚡ Overview</button>
+      <button class="tab-btn" onclick="switchTab('contacts',this)">📋 Contacts</button>
+      <button class="tab-btn" onclick="switchTab('compose',this)">✍️ Compose</button>
+      <button class="tab-btn" onclick="switchTab('send',this)">🚀 Send</button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div id="tab-overview" class="tab-panel active">
+      <div class="sec-title"><span class="bar"></span>Dashboard</div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-box-label">Total Contacts</div><div class="stat-num sky" id="st-total">0</div></div>
+        <div class="stat-box"><div class="stat-box-label">Sent</div><div class="stat-num lime" id="st-sent">0</div></div>
+        <div class="stat-box"><div class="stat-box-label">Failed</div><div class="stat-num rose" id="st-fail">0</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-label">Sender Profile</span><button class="btn btn-ghost btn-sm" onclick="doLogout()">Edit</button></div>
+        <div class="prof-grid">
+          <div class="pg-item"><label>Name</label><span id="pf-name">—</span></div>
+          <div class="pg-item"><label>Email</label><span id="pf-email">—</span></div>
+          <div class="pg-item"><label>Phone</label><span id="pf-phone">—</span></div>
+          <div class="pg-item"><label>App Password</label><span style="letter-spacing:3px;font-size:16px">••••••••</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-label">Quick Actions</span></div>
+        <div class="qa-row">
+          <button class="btn btn-ghost btn-sm" onclick="goTab('contacts')">＋ Contacts</button>
+          <button class="btn btn-ghost btn-sm" onclick="goTab('compose')">✍️ Compose</button>
+          <button class="btn btn-ghost btn-sm" onclick="goTab('send')">🚀 Send Campaign</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTACTS -->
+    <div id="tab-contacts" class="tab-panel">
+      <div class="sec-title"><span class="bar"></span>HR Contacts</div>
+      <div class="card">
+        <div class="card-head"><span class="card-label">Add Email</span><span class="badge" id="contacts-badge">0 contacts</span></div>
+        <div class="add-row">
+          <input type="email" id="new-em" placeholder="hr@company.com" onkeydown="if(event.key==='Enter')addEmail()"/>
+          <button class="btn btn-ghost btn-sm" onclick="addEmail()">Add</button>
+        </div>
+        <div class="tag-cloud" id="tag-cloud"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-label">Bulk Import</span></div>
+        <textarea class="bulk-ta" id="bulk-ta" placeholder="Ek line mein ek email paste karo:&#10;hr@company1.com&#10;hr@company2.com"></textarea>
+        <div style="display:flex;gap:10px;margin-top:10px">
+          <button class="btn btn-ghost btn-sm" onclick="bulkAdd()">Import All</button>
+          <button class="btn btn-danger btn-sm" onclick="clearAll()">Clear All</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPOSE -->
+    <div id="tab-compose" class="tab-panel">
+      <div class="sec-title"><span class="bar"></span>Compose Email</div>
+      <div class="card">
+        <div class="field">
+          <label>Subject</label>
+          <input type="text" id="c-subject" value="Application for AI/ML Internship" oninput="updatePreview()"/>
+        </div>
+        <div class="f2">
+          <div class="field">
+            <label>LinkedIn URL</label>
+            <input type="text" id="c-linkedin" value="https://linkedin.com/in/anshul-kumar-04951b294" oninput="updatePreview()"/>
+          </div>
+          <div class="field">
+            <label>GitHub URL</label>
+            <input type="text" id="c-github" value="https://github.com/AnshulKumar001" oninput="updatePreview()"/>
+          </div>
+        </div>
+        <div class="field">
+          <label>Resume File Path (server pe)</label>
+          <input type="text" id="c-resume" value="/content/AnshulK_Resume_-2.pdf"/>
+          <div class="hint">Jahan app.py hai ussi folder mein resume rakh do aur naam daal do, e.g. <strong>resume.pdf</strong></div>
+        </div>
+        <div class="field" style="margin-top:.5rem">
+          <label>Email Body</label>
+          <textarea id="c-body" oninput="updatePreview()" style="min-height:200px"></textarea>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-label">Live Preview</span></div>
+        <div class="pmeta">From: <strong id="pv-from">—</strong></div>
+        <div class="pmeta">To: <strong style="color:var(--muted)">HR Email (per recipient)</strong></div>
+        <div class="pmeta">Subject: <strong id="pv-subject">—</strong></div>
+        <div class="pbody" id="pv-body"></div>
+      </div>
+    </div>
+
+    <!-- SEND -->
+    <div id="tab-send" class="tab-panel">
+      <div class="sec-title"><span class="bar"></span>Launch Campaign</div>
+
+      <div id="send-alert" style="display:none" class="alert-box"></div>
+
+      <div class="send-hero">
+        <div class="sh-info">
+          <h2 id="sh-title">READY TO FIRE</h2>
+          <p id="sh-sub">Contacts aur email compose karo pehle</p>
+        </div>
+        <button class="btn btn-sky" id="send-btn" onclick="startSend()">🚀 SEND EMAILS</button>
+      </div>
+
+      <div class="card" id="prog-card" style="display:none">
+        <div class="card-head">
+          <span class="card-label">Progress</span>
+          <span id="prog-label" style="font-size:12px;color:var(--muted)">0 / 0</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="prog-fill"></div></div>
+        <div class="prog-labels"><span id="prog-pct">0%</span><span id="prog-eta">—</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="card-label">Send Log</span></div>
+        <div class="log-wrap" id="log-wrap">
+          <div class="log-empty">Abhi koi email nahi bheja — upar campaign shuru karo.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div><!-- /page -->
+
+<script>
+const $ = id => document.getElementById(id);
+let U = null;
+let hrEmails = [
+  "akanksha.puri@sourcefuse.com","akanksha.sogani@perennialsys.com","akhil@ibhubs.co",
+  "akhila@estuate.com","akriti@elsner.in","akshata.bhandare@windmill.ch",
+  "albino@pixis.ai","allwyn.r@qbrainx.com","alok.singh@recro.io",
+  "alok.kumar@vfisllc.com","aman.khan@areteanstech.com","amandeep.k@antiersolutions.com",
+  "amar.sinha@nttinfotech.com","ambrish.kanungo@beyondkey.com",
+  "amit.avaasthi@altudo.co","amit.malhotra@undermathompson.com",
+  "amit@hanu.com","amit.prayagi@claingenius.com"
+];
+let polling = null;
+
+// LOGIN
+function doLogin() {
+  const name  = $('l-name').value.trim();
+  const email = $('l-email').value.trim();
+  const pass  = $('l-pass').value.trim();
+  const phone = $('l-phone').value.trim();
+  const err   = $('login-err');
+  if (!name)  return (err.textContent = 'Naam daalo.');
+  if (!email||!email.includes('@')) return (err.textContent = 'Valid Gmail daalo.');
+  if (!pass)  return (err.textContent = 'App password zaroori hai.');
+  if (!phone) return (err.textContent = 'Phone number daalo.');
+  err.textContent = '';
+  U = { name, email, pass, phone, delay: parseInt($('l-delay').value)||5 };
+  initDash();
+}
+
+function initDash() {
+  $('top-ava').textContent  = U.name.charAt(0).toUpperCase();
+  $('top-name').textContent = U.name.split(' ')[0];
+  $('pf-name').textContent  = U.name;
+  $('pf-email').textContent = U.email;
+  $('pf-phone').textContent = '+91-'+U.phone;
+  if (!$('c-body').value) $('c-body').value = defaultBody();
+  updatePreview(); renderTags(); updateStats();
+  $('screen-login').classList.remove('active');
+  $('screen-dash').classList.add('active');
+}
+
+function doLogout() {
+  clearInterval(polling);
+  U = null;
+  $('screen-dash').classList.remove('active');
+  $('screen-login').classList.add('active');
+  ['l-name','l-email','l-pass','l-phone'].forEach(id=>$(id).value='');
+  $('l-delay').value='5';
+  $('log-wrap').innerHTML='<div class="log-empty">Abhi koi email nahi bheja.</div>';
+  $('prog-card').style.display='none';
+}
+
+// TABS
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  $('tab-'+name).classList.add('active');
+  if(name==='send') updateSendPanel();
+}
+function goTab(name) {
+  const map={overview:0,contacts:1,compose:2,send:3};
+  switchTab(name, document.querySelectorAll('.tab-btn')[map[name]]);
+}
+
+// CONTACTS
+function renderTags() {
+  const c = $('tag-cloud'); c.innerHTML='';
+  hrEmails.forEach((em,i)=>{
+    const d=document.createElement('div'); d.className='etag';
+    d.innerHTML=`<span>${em}</span><button onclick="removeEmail(${i})">×</button>`;
+    c.appendChild(d);
+  });
+  const b=$('contacts-badge');
+  if(b) b.textContent=hrEmails.length+' contact'+(hrEmails.length!==1?'s':'');
+  updateStats();
+}
+function addEmail() {
+  const inp=$('new-em'), val=inp.value.trim().toLowerCase();
+  if(val&&val.includes('@')&&!hrEmails.includes(val)){hrEmails.push(val);renderTags();inp.value='';}
+}
+function removeEmail(i){hrEmails.splice(i,1);renderTags();}
+function bulkAdd() {
+  const lines=$('bulk-ta').value.split('\n').map(s=>s.trim().toLowerCase()).filter(s=>s.includes('@'));
+  let added=0;
+  lines.forEach(em=>{if(!hrEmails.includes(em)){hrEmails.push(em);added++;}});
+  renderTags(); $('bulk-ta').value='';
+  toast(`✅ ${added} contacts import hue`,'ok');
+}
+function clearAll(){if(confirm('Sab contacts hatao?')){hrEmails=[];renderTags();}}
+
+// COMPOSE
+function defaultBody() {
+  if(!U) return '';
+  const li=$('c-linkedin')?$('c-linkedin').value:'';
+  const gh=$('c-github')?$('c-github').value:'';
+  return `Hi Sir/Ma'am,\n\nI hope you're doing well.\n\nI'm ${U.name}, a B.Tech Computer Science student specializing in AI & Machine Learning. I'm actively looking for an internship opportunity in AI/ML or Data Science.\n\nI have worked on projects like a Movie Recommendation System (92% relevance) and an AQI Prediction System (94% accuracy), along with multiple ML models involving real-world datasets.\n\nI would love the opportunity to contribute to your team and gain practical industry experience.\n\nPlease find my resume attached. Looking forward to your response.\n\nBest regards,\n${U.name}\n+91-${U.phone}\n${U.email}\nGitHub: ${gh}\nLinkedIn: ${li}`;
+}
+function updatePreview() {
+  if(!U) return;
+  $('pv-from').textContent    = U.email;
+  $('pv-subject').textContent = $('c-subject').value;
+  $('pv-body').textContent    = $('c-body').value||defaultBody();
+}
+
+// STATS
+function updateStats() {
+  $('st-total').textContent = hrEmails.length;
+}
+function updateSendPanel() {
+  const n=hrEmails.length;
+  $('sh-title').textContent = n+' EMAIL'+(n!==1?'S':'')+' READY';
+  $('sh-sub').textContent   = `Subject: "${$('c-subject').value}" · ${n} recipients`;
+  $('send-btn').disabled    = n===0;
+}
+
+// ── SEND (real Flask API call) ──
+async function startSend() {
+  if(!hrEmails.length) return toast('Contacts add karo pehle!','err');
+  $('send-btn').disabled=true;
+  $('send-btn').textContent='⏳ SENDING...';
+  $('prog-card').style.display='block';
+  $('log-wrap').innerHTML='';
+  $('send-alert').style.display='none';
+
+  const payload = {
+    email:       U.email,
+    password:    U.pass,
+    hr_emails:   hrEmails,
+    subject:     $('c-subject').value,
+    body:        $('c-body').value || defaultBody(),
+    resume_path: $('c-resume').value,
+    delay:       U.delay,
+    name:        U.name,
+    phone:       U.phone,
+    linkedin:    $('c-linkedin').value,
+    github:      $('c-github').value
+  };
+
+  try {
+    const res = await fetch('/send', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if(!res.ok) {
+      showAlert(data.error||'Server error', 'err');
+      $('send-btn').disabled=false;
+      $('send-btn').textContent='🚀 SEND EMAILS';
+      return;
+    }
+    toast('🚀 Campaign shuru ho gaya!','ok');
+    startPolling();
+  } catch(e) {
+    showAlert('Server se connect nahi ho pa raha. app.py chala rahe ho?','err');
+    $('send-btn').disabled=false;
+    $('send-btn').textContent='🚀 SEND EMAILS';
+  }
+}
+
+// Poll /status every 1.5 seconds
+function startPolling() {
+  clearInterval(polling);
+  polling = setInterval(async()=>{
+    try {
+      const res = await fetch('/status');
+      const s   = await res.json();
+      renderStatus(s);
+      if(!s.running) {
+        clearInterval(polling);
+        $('send-btn').disabled=false;
+        $('send-btn').textContent='🚀 SEND EMAILS';
+        toast(`Done! ✅ ${s.sent} sent  ❌ ${s.failed} failed`,'ok');
+      }
+    } catch(e) { /* ignore */ }
+  }, 1500);
+}
+
+let prevLogLen = 0;
+function renderStatus(s) {
+  $('st-sent').textContent  = s.sent;
+  $('st-fail').textContent  = s.failed;
+  const total = s.total||1;
+  const done  = s.sent+s.failed;
+  const pct   = Math.round(done/total*100);
+  $('prog-fill').style.width = pct+'%';
+  $('prog-label').textContent= done+' / '+total;
+  $('prog-pct').textContent  = pct+'%';
+  $('prog-eta').textContent  = s.running ? `~${Math.ceil((total-done)*((U.delay||5)+0.5))}s left` : 'Done!';
+
+  // Add new log entries
+  const wrap=$('log-wrap');
+  if(s.log.length > prevLogLen) {
+    const newEntries = s.log.slice(prevLogLen);
+    newEntries.forEach(entry=>{
+      const d=document.createElement('div');
+      const ok=entry.status==='ok';
+      d.className='log-item '+(ok?'ok':'fail');
+      d.innerHTML=`<span class="li-icon">${ok?'✓':'✗'}</span><span class="li-em">${entry.email}</span><span class="li-st">${entry.msg}</span>`;
+      wrap.appendChild(d);
+      wrap.scrollTop=wrap.scrollHeight;
+    });
+    prevLogLen=s.log.length;
+  }
+}
+
+function showAlert(msg, type) {
+  const el=$('send-alert');
+  el.className='alert-box alert-'+type;
+  el.textContent=msg;
+  el.style.display='block';
+}
+
+// TOAST
+function toast(msg,type='ok') {
+  const el=document.createElement('div');
+  el.className='toast '+type;
+  el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),3500);
+}
+
+renderTags();
+</script>
+</body>
+</html>
